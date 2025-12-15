@@ -1,0 +1,122 @@
+package database
+
+import (
+	"log"
+	"time"
+
+	"recorder-server/models"
+)
+
+func seedInitialData() error {
+	// Sprawdź czy dane już istnieją
+	var count int64
+	DB.Model(&models.Season{}).Count(&count)
+	if count > 0 {
+		log.Println("Database already seeded, skipping...")
+		return nil
+	}
+
+	// 1. Sezon
+	season := models.Season{
+		Number: 1,
+		Name:   "2025/2026",
+	}
+	if err := DB.Create(&season).Error; err != nil {
+		return err
+	}
+
+	// 2. Typy ról
+	staffTypes := []models.StaffType{
+		{Name: "Redaktor"},
+	}
+	if err := DB.Create(&staffTypes).Error; err != nil {
+		return err
+	}
+
+	guestTypes := []models.GuestType{
+		{Name: "Trener"},
+		{Name: "Kapitan"},
+	}
+	if err := DB.Create(&guestTypes).Error; err != nil {
+		return err
+	}
+
+	// 3. Staff
+	staff := []models.Staff{
+		{FirstName: "Jan", LastName: "Kowalski"},
+		{FirstName: "Wacław", LastName: "Kulasiński"},
+	}
+	if err := DB.Create(&staff).Error; err != nil {
+		return err
+	}
+
+	// 4. Guests
+	guests := []models.Guest{
+		{FirstName: "Ernest", LastName: "Kawa"},
+		{FirstName: "Hieronim", LastName: "Bobola"},
+	}
+	if err := DB.Create(&guests).Error; err != nil {
+		return err
+	}
+
+	// 5. Odcinek
+	episode := models.Episode{
+		Number:    1,
+		SeasonID:  season.ID,
+		Date:      time.Date(2025, 12, 17, 0, 0, 0, 0, time.Local),
+		IsCurrent: true,
+		Title:     "Podsumowanie Rundy Jesiennej Sezonu 2025/2026",
+	}
+	if err := DB.Create(&episode).Error; err != nil {
+		return err
+	}
+
+	// 6. Przypisanie Staff do odcinka
+	episodeStaff := []models.EpisodeStaff{
+		{
+			EpisodeID:  episode.ID,
+			StaffID:    staff[0].ID,
+			Roles:      models.IntSlice{staffTypes[0].ID},
+			MainRoleID: staffTypes[0].ID,
+			Order:      1,
+			OrderInUI:  1,
+		},
+		{
+			EpisodeID:  episode.ID,
+			StaffID:    staff[1].ID,
+			Roles:      models.IntSlice{staffTypes[0].ID},
+			MainRoleID: staffTypes[0].ID,
+			Order:      2,
+			OrderInUI:  2,
+		},
+	}
+	if err := DB.Create(&episodeStaff).Error; err != nil {
+		return err
+	}
+
+	// 7. Przypisanie Guests do odcinka
+	episodeGuests := []models.EpisodeGuest{
+		{
+			EpisodeID:  episode.ID,
+			GuestID:    guests[0].ID,
+			Roles:      models.IntSlice{guestTypes[0].ID},
+			MainRoleID: guestTypes[0].ID,
+			Order:      3,
+			OrderInUI:  3,
+		},
+		{
+			EpisodeID:  episode.ID,
+			GuestID:    guests[1].ID,
+			Roles:      models.IntSlice{guestTypes[1].ID},
+			MainRoleID: guestTypes[1].ID,
+			Order:      4,
+			OrderInUI:  4,
+		},
+	}
+	if err := DB.Create(&episodeGuests).Error; err != nil {
+		return err
+	}
+
+	log.Println("Initial data seeded successfully")
+	return nil
+}

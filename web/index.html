@@ -1,0 +1,1299 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Recorder Server - Control Panel</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            padding: 20px;
+            background: #1a1a1a;
+            color: #fff;
+        }
+        .container { max-width: 1400px; margin: 0 auto; }
+        h1 { margin-bottom: 20px; }
+        .status {
+            padding: 10px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+            font-weight: bold;
+        }
+        .status.connected { background: #2ecc71; color: white; }
+        .status.disconnected { background: #e74c3c; color: white; }
+        .panel {
+            background: #2a2a2a;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+        .panel h2 { margin-bottom: 15px; color: #3498db; }
+        button {
+            background: #3498db;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 5px;
+            font-size: 14px;
+        }
+        button:hover { background: #2980b9; }
+        button:active { transform: scale(0.98); }
+        button.danger { background: #e74c3c; }
+        button.danger:hover { background: #c0392b; }
+        button.success { background: #2ecc71; }
+        button.success:hover { background: #27ae60; }
+        input, select {
+            padding: 8px;
+            border-radius: 5px;
+            border: 1px solid #555;
+            background: #333;
+            color: #fff;
+            margin: 5px;
+        }
+        .log {
+            background: #000;
+            padding: 15px;
+            border-radius: 5px;
+            height: 300px;
+            overflow-y: auto;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+        }
+        .log-entry {
+            margin-bottom: 5px;
+            padding: 3px;
+        }
+        .log-entry.sent { color: #3498db; }
+        .log-entry.received { color: #2ecc71; }
+        .log-entry.error { color: #e74c3c; }
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; }
+        @media (max-width: 1024px) {
+            .grid, .grid-3 { grid-template-columns: 1fr; }
+        }
+
+        .video-file {
+    padding: 10px;
+    margin: 5px 0;
+    border-radius: 5px;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+
+.video-file:hover {
+    background: #3a3a3a;
+}
+
+.video-file.not-in-db {
+    color: #888;
+    border-left: 3px solid #888;
+}
+
+.video-file.in-db {
+    color: #fff;
+    border-left: 3px solid #2ecc71;
+}
+
+.video-file.invalid {
+    color: #e74c3c;
+    border-left: 3px solid #e74c3c;
+    font-weight: bold;
+}
+
+.video-file-name {
+    font-size: 16px;
+    font-weight: bold;
+}
+
+.video-file-info {
+    font-size: 12px;
+    color: #aaa;
+    margin-top: 5px;
+}
+
+button:disabled,
+button.disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    background: #555 !important;
+}
+
+button:disabled:hover,
+button.disabled:hover {
+    background: #555 !important;
+}
+
+.video-file.loaded {
+    text-decoration: underline;
+    font-weight: bold;
+    border-left-color: #3498db !important;
+}
+
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎬 Recorder Server - Control Panel</h1>
+        
+        <div id="status" class="status disconnected">
+            ❌ Disconnected
+        </div>
+
+        <div id="obsStatus" class="status disconnected" style="margin-bottom: 20px;">
+            ❌ OBS Disconnected
+        </div>
+
+        <div class="grid-3">
+            <div class="panel">
+                <h2>📋 Season Management</h2>
+                <input type="number" id="seasonNumber" placeholder="Season Number" value="2">
+                <input type="text" id="seasonName" placeholder="Season Name" value="2026/2027">
+                <br>
+                <button onclick="createSeason()">Create Season</button>
+                <button onclick="listSeasons()">List Seasons</button>
+            </div>
+
+            <div class="panel">
+                <h2>🎥 Episode Management</h2>
+                <input type="number" id="episodeNumber" placeholder="Episode Number" value="2">
+                <input type="text" id="episodeTitle" placeholder="Episode Title" value="Test Episode">
+                <input type="number" id="episodeSeasonId" placeholder="Season ID" value="1">
+                <br>
+                <button onclick="createEpisode()">Create Episode</button>
+                <button onclick="listEpisodes()">List Episodes</button>
+            </div>
+
+            <div class="panel">
+                <h2>👥 Staff Management</h2>
+                <input type="text" id="staffFirstName" placeholder="First Name" value="Jan">
+                <input type="text" id="staffLastName" placeholder="Last Name" value="Kowalski">
+                <br>
+                <button onclick="createStaff()">Create Staff</button>
+                <button onclick="listStaff()">List Staff</button>
+            </div>
+        </div>
+
+        <div class="grid">
+            <div class="panel">
+                <h2>🎭 Guest Management</h2>
+                <input type="text" id="guestFirstName" placeholder="First Name" value="Anna">
+                <input type="text" id="guestLastName" placeholder="Last Name" value="Nowak">
+                <br>
+                <button onclick="createGuest()">Create Guest</button>
+                <button onclick="listGuests()">List Guests</button>
+            </div>
+        </div>
+
+        <div class="panel">
+            <h2>🎬 Current Episode Assignments</h2>
+            <button onclick="getCurrentAssignments()">Get Current Episode</button>
+            <div id="currentEpisodeInfo" style="margin: 10px 0; padding: 10px; background: #333; border-radius: 5px;"></div>
+            
+            <h3 style="margin-top: 20px;">Assign Staff</h3>
+            <select id="assignStaffId">
+                <option value="">-- Select Staff --</option>
+            </select>
+            <select id="assignStaffRole">
+                <option value="">-- Select Role --</option>
+            </select>
+            <input type="number" id="assignStaffOrder" placeholder="Order" value="1" style="width: 80px;">
+            <button onclick="assignStaff()">Assign Staff</button>
+            
+            <h3 style="margin-top: 20px;">Assign Guest</h3>
+            <select id="assignGuestId">
+                <option value="">-- Select Guest --</option>
+            </select>
+            <select id="assignGuestRole">
+                <option value="">-- Select Role --</option>
+            </select>
+            <input type="number" id="assignGuestOrder" placeholder="Order" value="3" style="width: 80px;">
+            <button onclick="assignGuest()">Assign Guest</button>
+        </div>
+
+        <div class="panel">
+            <h2>🎬 OBS Control</h2>
+            <button onclick="obsConnect()">🔌 Connect OBS</button>
+            <button onclick="obsGetScenes()">📋 Get Scenes</button>
+            <button class="success" onclick="obsStartRecording()">▶️ Start Recording</button>
+            <button class="danger" onclick="obsStopRecording()">⏹️ Stop Recording</button>
+            <br><br>
+            <input type="text" id="obsSceneName" placeholder="Scene Name" value="Main Scene">
+            <button onclick="obsSetScene()">Set Scene</button>
+            <br><br>
+            <input type="text" id="obsMicName" placeholder="Mic Name" value="Mic 1">
+            <button onclick="obsMuteMic()">🔇 Mute</button>
+            <button onclick="obsUnmuteMic()">🔊 Unmute</button>
+            <br><br>
+            <input type="text" id="obsMediaSource" placeholder="Media Source" value="Media Source 1">
+            <input type="text" id="obsMediaFile" placeholder="File Path" value="C:\\Videos\\intro.mp4" style="width: 300px;">
+            <button onclick="obsSetMediaSource()">Set Media File</button>
+        </div>
+
+        <div class="panel">
+            <h2>📡 WebSocket Log</h2>
+            <button onclick="clearLog()">Clear Log</button>
+            <button onclick="sendPing()">Send Ping</button>
+            <button onclick="scrollToBottom()">Scroll to Bottom</button>
+            <div id="log" class="log"></div>
+        </div>
+        <div class="panel">
+            <button onclick="showSuperInfo()">SuperInfo</button>
+        </div>
+        <div class="panel">
+            <h2>🎬 Camera Sequences</h2>
+            <button onclick="switchToCamera('Kamera1')">📹 Camera 1</button>
+            <button onclick="switchToCamera('Kamera2')">📹 Camera 2</button>
+            <button onclick="switchToCamera('Kamera3')">📹 Camera 3</button>
+            <button onclick="switchToCamera('Kamera4')">📹 Camera 4</button>
+            <br><br>
+            <select id="activePreset">
+                <option value="ultra">Ultra Quality</option>
+                <option value="high" selected>High Quality</option>
+                <option value="medium">Medium Quality</option>
+            </select>
+            <select id="inactivePreset">
+                <option value="low" selected>Low Quality</option>
+                <option value="minimal">Minimal</option>
+            </select>
+            <br><br>
+            <button class="success" onclick="startRecordingSequence()">▶️ Start Recording (Sequence)</button>
+            <button class="danger" onclick="stopRecordingSequence()">⏹️ Stop Recording (Sequence)</button>
+        </div>
+        <div class="panel">
+            <h2>🎤 Microphone Control</h2>
+            <div class="grid" style="grid-template-columns: repeat(5, 1fr);">
+                <div style="text-align: center;">
+                    <h3>Mikrofon 1</h3>
+                    <button id="mic1Btn" onclick="toggleMic('Mikrofon1', 1)" style="width: 100px; height: 50px; font-size: 16px;">
+                        🔇 OFF
+                    </button>
+                    <br><br>
+                    <input type="range" id="mic1Volume" min="-60" max="0" value="-10" step="0.1" 
+                        style="width: 100px; transform: rotate(-90deg); margin: 60px 0;"
+                        oninput="setMicVolume('Mikrofon1', 1, this.value)">
+                    <div id="mic1Label" style="margin-top: 40px;">-10 dB</div>
+                </div>
+                
+                <div style="text-align: center;">
+                    <h3>Mikrofon 2</h3>
+                    <button id="mic2Btn" onclick="toggleMic('Mikrofon2', 2)" style="width: 100px; height: 50px; font-size: 16px;">
+                        🔇 OFF
+                    </button>
+                    <br><br>
+                    <input type="range" id="mic2Volume" min="-60" max="0" value="-10" step="0.1" 
+                        style="width: 100px; transform: rotate(-90deg); margin: 60px 0;"
+                        oninput="setMicVolume('Mikrofon2', 2, this.value)">
+                    <div id="mic2Label" style="margin-top: 40px;">-10 dB</div>
+                </div>
+                
+                <div style="text-align: center;">
+                    <h3>Mikrofon 3</h3>
+                    <button id="mic3Btn" onclick="toggleMic('Mikrofon3', 3)" style="width: 100px; height: 50px; font-size: 16px;">
+                        🔇 OFF
+                    </button>
+                    <br><br>
+                    <input type="range" id="mic3Volume" min="-60" max="0" value="-10" step="0.1" 
+                        style="width: 100px; transform: rotate(-90deg); margin: 60px 0;"
+                        oninput="setMicVolume('Mikrofon3', 3, this.value)">
+                    <div id="mic3Label" style="margin-top: 40px;">-10 dB</div>
+                </div>
+                
+                <div style="text-align: center;">
+                    <h3>Mikrofon 4</h3>
+                    <button id="mic4Btn" onclick="toggleMic('Mikrofon4', 4)" style="width: 100px; height: 50px; font-size: 16px;">
+                        🔇 OFF
+                    </button>
+                    <br><br>
+                    <input type="range" id="mic4Volume" min="-60" max="0" value="-10" step="0.1" 
+                        style="width: 100px; transform: rotate(-90deg); margin: 60px 0;"
+                        oninput="setMicVolume('Mikrofon4', 4, this.value)">
+                    <div id="mic4Label" style="margin-top: 40px;">-10 dB</div>
+                </div>
+                
+                <div style="text-align: center;">
+                    <h3>Mikrofon 5</h3>
+                    <button id="mic5Btn" onclick="toggleMic('Mikrofon5', 5)" style="width: 100px; height: 50px; font-size: 16px;">
+                        🔇 OFF
+                    </button>
+                    <br><br>
+                    <input type="range" id="mic5Volume" min="-60" max="0" value="-10" step="0.1" 
+                        style="width: 100px; transform: rotate(-90deg); margin: 60px 0;"
+                        oninput="setMicVolume('Mikrofon5', 5, this.value)">
+                    <div id="mic5Label" style="margin-top: 40px;">-10 dB</div>
+                </div>
+            </div>
+        </div>
+        <div class="panel">
+            <h2>🎬 Episode Videos</h2>
+            
+            <!-- Przyciski odtwarzania - DISABLED na starcie -->
+            <div style="margin-bottom: 20px;">
+                <button id="playWithAudioBtn" class="success disabled" disabled onclick="playVideoWithAudio()" style="font-size: 16px; padding: 15px 30px;">
+                    🔊 Play Video with Audio
+                </button>
+                <button id="playWithMicsBtn" class="success disabled" disabled onclick="playVideoWithMics()" style="font-size: 16px; padding: 15px 30px;">
+                    🎤 Play Video with Mics
+                </button>
+            </div>
+            
+            <!-- Info o aktualnym odcinku -->
+            <div id="videoEpisodeInfo" style="margin: 10px 0; padding: 10px; background: #333; border-radius: 5px;">
+                <strong>Current Episode:</strong> <span id="videoEpisodeTitle">-</span>
+            </div>
+            
+            <!-- Lista plików video -->
+            <div style="margin-top: 20px;">
+                <button onclick="scanVideos()">🔄 Scan Videos Folder</button>
+                <div id="videoFilesList" style="margin-top: 15px; max-height: 400px; overflow-y: auto;">
+                    <!-- Lista plików będzie tutaj -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal do dodawania video -->
+        <div id="addVideoModal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); z-index: 1000;">
+            <div style="position: relative; top: 50%; left: 50%; transform: translate(-50%, -50%); background: #2a2a2a; padding: 30px; border-radius: 10px; max-width: 600px; width: 90%;">
+                <h2>Add Video to Episode</h2>
+                
+                <p><strong>File:</strong> <span id="modalFileName">-</span></p>
+                <p><strong>Duration:</strong> <span id="modalDuration">-</span> ms</p>
+                
+                <label>Title:</label><br>
+                <input type="text" id="modalTitle" placeholder="Video title" style="width: 100%; margin-bottom: 10px;">
+                
+                <label>Subtitle:</label><br>
+                <input type="text" id="modalSubtitle" placeholder="Video subtitle" style="width: 100%; margin-bottom: 10px;">
+                
+                <label>Authors:</label><br>
+                <select id="modalAuthors" multiple style="width: 100%; height: 100px; margin-bottom: 10px;">
+                    <!-- Opcje z Staff -->
+                </select>
+                <small>Hold Ctrl/Cmd to select multiple</small>
+                
+                <label>Order in Episode:</label><br>
+                <input type="number" id="modalOrder" value="1" min="1" style="width: 100px; margin-bottom: 20px;">
+                
+                <div>
+                    <button class="success" onclick="confirmAddVideo()">Add to Episode</button>
+                    <button class="danger" onclick="closeAddVideoModal()">Cancel</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let ws = null;
+        let reconnectInterval = null;
+        let currentLoadedVideoFile = null;
+
+        // Stan mikrofonów
+        let micStates = {
+            'Mikrofon1': false,
+            'Mikrofon2': false,
+            'Mikrofon3': false,
+            'Mikrofon4': false,
+            'Mikrofon5': false
+        };
+
+
+
+        function connect() {
+            const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+            const wsUrl = `${protocol}//${window.location.host}/ws`;
+            
+            addLog('Connecting to ' + wsUrl, 'sent');
+            
+            ws = new WebSocket(wsUrl);
+
+            ws.onopen = function() {
+                addLog('✅ Connected to server', 'received');
+                updateStatus(true);
+                
+                // Zarejestruj klienta jako browser
+                send({
+                    type: 'client:register',
+                    data: { type: 'browser', id: 'control-panel-' + Date.now() }
+                });
+                
+                // Zapytaj o status OBS
+                setTimeout(() => {
+                    send({ type: 'obs:status', data: {} });
+                }, 500);
+
+                if (reconnectInterval) {
+                    clearInterval(reconnectInterval);
+                    reconnectInterval = null;
+                }
+            };
+
+            ws.onmessage = function(event) {
+                const msg = JSON.parse(event.data);
+                addLog('⬅️ ' + msg.type + ': ' + JSON.stringify(msg.data || msg).substring(0, 200), 'received');
+                
+                // Obsługa statusu OBS
+                if (msg.type === 'obs:connected' && msg.data && msg.data.connected) {
+                    updateOBSStatus(true);
+                } else if (msg.type === 'obs:disconnected') {
+                    updateOBSStatus(false);
+                }
+                
+                if (!msg.success && msg.error) {
+                    addLog('❌ Error: ' + msg.error, 'error');
+                }
+                
+                // Wypełnij selecty Staff
+                if (msg.type === 'staff:list' && msg.success && msg.data) {
+                    // Select dla assignments
+                    const assignSelect = document.getElementById('assignStaffId');
+                    if (assignSelect) {
+                        assignSelect.innerHTML = '<option value="">-- Select Staff --</option>';
+                        msg.data.forEach(staff => {
+                            assignSelect.innerHTML += `<option value="${staff.ID}">${staff.FirstName} ${staff.LastName}</option>`;
+                        });
+                    }
+                    
+                    // Select dla autorów video w modalu
+                    const modalSelect = document.getElementById('modalAuthors');
+                    if (modalSelect) {
+                        modalSelect.innerHTML = '';
+                        msg.data.forEach(staff => {
+                            const opt = document.createElement('option');
+                            opt.value = staff.ID;
+                            opt.textContent = `${staff.FirstName} ${staff.LastName}`;
+                            modalSelect.appendChild(opt);
+                        });
+                    }
+                }
+                
+                // Wypełnij selecty Guest
+                if (msg.type === 'guest:list' && msg.success && msg.data) {
+                    const select = document.getElementById('assignGuestId');
+                    if (select) {
+                        select.innerHTML = '<option value="">-- Select Guest --</option>';
+                        msg.data.forEach(guest => {
+                            select.innerHTML += `<option value="${guest.ID}">${guest.FirstName} ${guest.LastName}</option>`;
+                        });
+                    }
+                }
+                
+                // Wypełnij selecty StaffType
+                if (msg.type === 'stafftype:list' && msg.success && msg.data) {
+                    const select = document.getElementById('assignStaffRole');
+                    if (select) {
+                        select.innerHTML = '<option value="">-- Select Role --</option>';
+                        msg.data.forEach(type => {
+                            select.innerHTML += `<option value="${type.ID}">${type.Name}</option>`;
+                        });
+                    }
+                }
+                
+                // Wypełnij selecty GuestType
+                if (msg.type === 'guesttype:list' && msg.success && msg.data) {
+                    const select = document.getElementById('assignGuestRole');
+                    if (select) {
+                        select.innerHTML = '<option value="">-- Select Role --</option>';
+                        msg.data.forEach(type => {
+                            select.innerHTML += `<option value="${type.ID}">${type.Name}</option>`;
+                        });
+                    }
+                }
+                
+                // Wyświetl przypisania do odcinka
+                if (msg.type === 'episode:get_current_assignments' && msg.success && msg.data) {
+                    // Aktualizuj info o odcinku dla video
+                    currentEpisodeNumber = msg.data.Number;
+                    const videoEpisodeTitleEl = document.getElementById('videoEpisodeTitle');
+                    if (videoEpisodeTitleEl) {
+                        videoEpisodeTitleEl.textContent = `Episode ${msg.data.Number}: ${msg.data.Title}`;
+                    }
+                    
+                    // Automatycznie zeskanuj video
+                    scanVideos();
+                    
+                    // Wyświetl przypisania Staff/Guest
+                    const div = document.getElementById('currentEpisodeInfo');
+                    if (div) {
+                        let html = `<strong>Episode ${msg.data.Number}: ${msg.data.Title}</strong><br>`;
+                        html += `<strong>Staff:</strong><br>`;
+                        if (msg.data.EpisodeStaff) {
+                            msg.data.EpisodeStaff.forEach(es => {
+                                html += `${es.Order}. ${es.Staff.FirstName} ${es.Staff.LastName} - ${es.MainRole.Name}<br>`;
+                            });
+                        }
+                        html += `<br><strong>Guests:</strong><br>`;
+                        if (msg.data.EpisodeGuests) {
+                            msg.data.EpisodeGuests.forEach(eg => {
+                                html += `${eg.Order}. ${eg.Guest.FirstName} ${eg.Guest.LastName} - ${eg.MainRole.Name}<br>`;
+                            });
+                        }
+                        div.innerHTML = html;
+                    }
+                }
+                
+                // Auto-refresh po przypisaniu
+                if ((msg.type === 'episode:assign_staff' || msg.type === 'episode:assign_guest') && msg.success) {
+                    getCurrentAssignments();
+                }
+                
+                // Obsługa mikrofonów - widoczność
+                if (msg.type === 'obs:get_scene_item_enabled') {
+                    console.log('Received scene item enabled:', msg);
+                    if (msg.success && msg.data) {
+                        const micNum = msg.data.micNum;
+                        const isEnabled = msg.data.sceneItemEnabled;
+                        const micName = 'Mikrofon' + micNum;
+                        
+                        console.log('Setting mic', micNum, 'to', isEnabled);
+                        micStates[micName] = isEnabled;
+                        updateMicButton(micNum, isEnabled);
+                    }
+                }
+
+                // Obsługa mikrofonów - głośność
+                if (msg.type === 'obs:get_input_volume') {
+                    console.log('Received input volume:', msg);
+                    if (msg.success && msg.data) {
+                        const micNum = msg.data.micNum;
+                        const volumeDb = msg.data.inputVolumeDb;
+                        
+                        console.log('Setting mic', micNum, 'volume to', volumeDb, 'dB');
+                        
+                        // Ustaw slider
+                        const slider = document.getElementById('mic' + micNum + 'Volume');
+                        const label = document.getElementById('mic' + micNum + 'Label');
+                        if (slider && label) {
+                            slider.value = volumeDb.toFixed(1);
+                            label.textContent = volumeDb.toFixed(1) + ' dB';
+                        }
+                    }
+                }
+
+                if (msg.type === 'obs:set_input_volume' && msg.success) {
+                    console.log('✓ Volume updated');
+                }
+                
+                // Obsługa video - skanowanie
+                if (msg.type === 'episode:scan_videos' && msg.success && msg.data) {
+                    displayVideoFiles(msg.data);
+                }
+                
+                // Obsługa video - dodanie do odcinka
+                if (msg.type === 'episode:add_video' && msg.success) {
+                    addLog('✓ Video added to episode', 'received');
+                    scanVideos();  // Odśwież listę
+                }
+
+                if (msg.type === 'obs:get_media_source_file' && msg.success && msg.data) {
+                const loadedFile = msg.data.localFile;
+                
+                    if (!loadedFile || loadedFile === '') {
+                        // Nic nie załadowane
+                        currentLoadedVideoFile = null;
+                        currentPlayingVideo = null;
+                        disablePlayButtons();
+                        highlightLoadedVideo(null);
+                        return;
+                    }
+                    
+                    // Wyciągnij nazwę pliku ze ścieżki
+                    const fileName = loadedFile.split('/').pop().split('\\').pop();
+                    
+                    // Sprawdź czy plik jest w liście videoFiles
+                    const matchingFile = videoFiles.find(f => f.fileName === fileName);
+                    
+                    if (matchingFile) {
+                        // Plik z folderu odcinka - podkreśl
+                        currentLoadedVideoFile = fileName;
+                        currentPlayingVideo = matchingFile;
+                        highlightLoadedVideo(fileName);
+                        enablePlayButtons();
+                        addLog('✓ Loaded file detected: ' + fileName, 'received');
+                    } else {
+                        // Plik spoza folderu - wyczyść
+                        addLog('⚠️ File from outside episode folder - clearing', 'error');
+                        clearMediaSource();
+                    }
+                }
+
+                if (msg.type === 'video:timer_started' && msg.data) {
+                    addLog('⏱️ Video timer started: ' + msg.data.duration + 'ms', 'received');
+                }
+
+                if (msg.type === 'video:timer_completed' && msg.data) {
+                    addLog('✓ Video playback completed', 'received');
+                }
+
+                if (msg.type === 'obs:clear_media_source' && msg.success) {
+                    addLog('✓ Media source cleared', 'received');
+                }
+            };
+
+            ws.onerror = function(error) {
+                addLog('❌ WebSocket error', 'error');
+                console.error('WebSocket error:', error);
+            };
+
+            ws.onclose = function() {
+                addLog('❌ Disconnected from server', 'error');
+                updateStatus(false);
+                updateOBSStatus(false);
+                
+                // Auto-reconnect
+                if (!reconnectInterval) {
+                    reconnectInterval = setInterval(() => {
+                        addLog('🔄 Attempting to reconnect...', 'sent');
+                        connect();
+                    }, 3000);
+                }
+            };
+        }
+
+        function send(message) {
+            if (ws && ws.readyState === WebSocket.OPEN) {
+                ws.send(JSON.stringify(message));
+                addLog('➡️ ' + message.type, 'sent');
+            } else {
+                addLog('❌ WebSocket not connected', 'error');
+            }
+        }
+
+        function updateStatus(connected) {
+            const statusEl = document.getElementById('status');
+            if (connected) {
+                statusEl.className = 'status connected';
+                statusEl.textContent = '✅ Connected to Server';
+            } else {
+                statusEl.className = 'status disconnected';
+                statusEl.textContent = '❌ Disconnected from Server';
+            }
+        }
+
+        function updateOBSStatus(connected) {
+            const obsStatusEl = document.getElementById('obsStatus');
+            if (connected) {
+                obsStatusEl.className = 'status connected';
+                obsStatusEl.textContent = '✅ OBS Connected';
+            } else {
+                obsStatusEl.className = 'status disconnected';
+                obsStatusEl.textContent = '❌ OBS Disconnected';
+            }
+        }
+
+        function addLog(message, type = 'received') {
+            const logEl = document.getElementById('log');
+            const entry = document.createElement('div');
+            entry.className = 'log-entry ' + type;
+            entry.textContent = `[${new Date().toLocaleTimeString()}] ${message}`;
+            logEl.appendChild(entry);
+            logEl.scrollTop = logEl.scrollHeight;
+        }
+
+        function clearLog() {
+            document.getElementById('log').innerHTML = '';
+        }
+
+        function scrollToBottom() {
+            const logEl = document.getElementById('log');
+            logEl.scrollTop = logEl.scrollHeight;
+        }
+
+        function sendPing() {
+            send({ type: 'client:ping', data: {} });
+        }
+
+        // Season
+        function createSeason() {
+            send({
+                type: 'season:create',
+                data: {
+                    number: parseInt(document.getElementById('seasonNumber').value),
+                    name: document.getElementById('seasonName').value
+                }
+            });
+        }
+
+        function listSeasons() {
+            send({ type: 'season:list', data: {} });
+        }
+
+        // Episode
+        function createEpisode() {
+            send({
+                type: 'episode:create',
+                data: {
+                    number: parseInt(document.getElementById('episodeNumber').value),
+                    seasonId: parseInt(document.getElementById('episodeSeasonId').value),
+                    date: new Date().toISOString(),
+                    isCurrent: false,
+                    title: document.getElementById('episodeTitle').value
+                }
+            });
+        }
+
+        function listEpisodes() {
+            send({ type: 'episode:list', data: {} });
+        }
+
+        // Staff
+        function createStaff() {
+            send({
+                type: 'staff:create',
+                data: {
+                    firstName: document.getElementById('staffFirstName').value,
+                    lastName: document.getElementById('staffLastName').value,
+                    nick: null
+                }
+            });
+        }
+
+        function listStaff() {
+            send({ type: 'staff:list', data: {} });
+        }
+
+        // Guest
+        function createGuest() {
+            send({
+                type: 'guest:create',
+                data: {
+                    firstName: document.getElementById('guestFirstName').value,
+                    lastName: document.getElementById('guestLastName').value,
+                    nick: null
+                }
+            });
+        }
+
+        function listGuests() {
+            send({ type: 'guest:list', data: {} });
+        }
+
+        // OBS
+        function obsConnect() {
+            send({ type: 'obs:connect', data: { address: 'ws://localhost:4445', password: '' } });
+        }
+
+        function obsGetScenes() {
+            send({ type: 'obs:get_scenes', data: {} });
+        }
+
+        function obsStartRecording() {
+            send({ type: 'obs:start_recording', data: {} });
+        }
+
+        function obsStopRecording() {
+            send({ type: 'obs:stop_recording', data: {} });
+        }
+
+        function obsSetScene() {
+            const sceneName = document.getElementById('obsSceneName').value;
+            send({ type: 'obs:set_scene', data: { sceneName } });
+        }
+
+        function obsMuteMic() {
+            const inputName = document.getElementById('obsMicName').value;
+            send({ type: 'obs:set_mute', data: { inputName, inputMuted: true } });
+        }
+
+        function obsUnmuteMic() {
+            const inputName = document.getElementById('obsMicName').value;
+            send({ type: 'obs:set_mute', data: { inputName, inputMuted: false } });
+        }
+
+        function obsSetMediaSource() {
+            const inputName = document.getElementById('obsMediaSource').value;
+            const localFile = document.getElementById('obsMediaFile').value;
+            send({ type: 'obs:set_media_source', data: { inputName, localFile } });
+        }
+
+        function switchToCamera(cameraName) {
+            const activePreset = document.getElementById('activePreset').value;
+            const inactivePreset = document.getElementById('inactivePreset').value;
+            
+            send({
+                type: 'sequence:camera_switch',
+                data: {
+                    cameraName: cameraName,
+                    activePreset: activePreset,
+                    inactivePreset: inactivePreset,
+                    sceneName: 'KAMERY'
+                }
+            });
+        }
+
+        function startRecordingSequence() {
+            send({ type: 'sequence:start_recording', data: {} });
+        }
+
+        function stopRecordingSequence() {
+            send({ type: 'sequence:stop_recording', data: {} });
+        }
+
+        // Pokaż SuperInfo (włącz filtr w OBS)
+        function showSuperInfo() {
+            // 1. Włącz widoczność źródła "grafika-info"
+            send({
+                type: 'obs:set_scene_item_enabled',
+                data: {
+                    sceneName: 'OUTPUT',
+                    sourceName: 'grafika-info',
+                    sceneItemEnabled: true
+                }
+            });
+            
+            // Krótkie opóźnienie żeby źródło się załadowało
+            setTimeout(() => {
+                // 2. Włącz filtr "ShowSuperInfo"
+                send({
+                    type: 'obs:set_source_filter_enabled',
+                    data: {
+                        sourceName: 'OUTPUT',
+                        filterName: 'ShowSuperInfo',
+                        filterEnabled: true
+                    }
+                });
+                
+                // 3. Po 18200ms wyłącz źródło "grafika-info"
+                setTimeout(() => {
+                    send({
+                        type: 'obs:set_scene_item_enabled',
+                        data: {
+                            sceneName: 'OUTPUT',
+                            sourceName: 'grafika-info',
+                            sceneItemEnabled: false
+                        }
+                    });
+                }, 18200);
+                
+            }, 50); // 50ms opóźnienie na załadowanie źródła
+        }
+
+        // Pobierz aktualne przypisania
+        function getCurrentAssignments() {
+            send({ type: 'episode:get_current_assignments', data: {} });
+        }
+
+        // Załaduj listę Staff do selecta
+        function loadStaffList() {
+            send({ type: 'staff:list', data: {} });
+        }
+
+        // Załaduj listę Guests do selecta
+        function loadGuestList() {
+            send({ type: 'guest:list', data: {} });
+        }
+
+        // Załaduj StaffTypes
+        function loadStaffTypes() {
+            send({ type: 'stafftype:list', data: {} });
+        }
+
+        // Załaduj GuestTypes
+        function loadGuestTypes() {
+            send({ type: 'guesttype:list', data: {} });
+        }
+
+        // Przypisz Staff do odcinka
+        function assignStaff() {
+            const staffId = parseInt(document.getElementById('assignStaffId').value);
+            const roleTypeId = parseInt(document.getElementById('assignStaffRole').value);
+            const order = parseInt(document.getElementById('assignStaffOrder').value);
+            
+            if (!staffId || !roleTypeId) {
+                alert('Select staff and role');
+                return;
+            }
+            
+            send({
+                type: 'episode:assign_staff',
+                data: { staffId, roleTypeId, order }
+            });
+        }
+
+        // Przypisz Guest do odcinka
+        function assignGuest() {
+            const guestId = parseInt(document.getElementById('assignGuestId').value);
+            const roleTypeId = parseInt(document.getElementById('assignGuestRole').value);
+            const order = parseInt(document.getElementById('assignGuestOrder').value);
+            
+            if (!guestId || !roleTypeId) {
+                alert('Select guest and role');
+                return;
+            }
+            
+            send({
+                type: 'episode:assign_guest',
+                data: { guestId, roleTypeId, order }
+            });
+        }
+
+        function sendToOverlay(action, params) {
+            // Backend przekaże wiadomość do wszystkich overlay clients
+            send({
+                type: 'overlay:' + action,
+                data: params
+            });
+        }
+
+        
+        // Toggle mikrofonu (włącz/wyłącz widoczność)
+        function toggleMic(micName, micNum) {
+            const newState = !micStates[micName];
+            micStates[micName] = newState;
+            
+            // Wyślij do OBS - zmień widoczność źródła
+            send({
+                type: 'obs:set_scene_item_enabled',
+                data: {
+                    sceneName: 'MIKROFONY',
+                    sourceName: micName,
+                    sceneItemEnabled: newState
+                }
+            });
+            
+            // Aktualizuj UI przycisku
+            updateMicButton(micNum, newState);
+        }
+
+        // Aktualizuj wygląd przycisku
+        function updateMicButton(micNum, isOn) {
+            const btn = document.getElementById('mic' + micNum + 'Btn');
+            if (isOn) {
+                btn.textContent = '🔊 ON';
+                btn.style.background = '#2ecc71';
+            } else {
+                btn.textContent = '🔇 OFF';
+                btn.style.background = '#e74c3c';
+            }
+        }
+
+        // Ustaw głośność mikrofonu
+        function setMicVolume(micName, micNum, dbValue) {
+            const db = parseFloat(dbValue);
+            
+            // Konwersja dB do mul (logarytmiczna)
+            // OBS używa mul = 10^(dB/20)
+            const mul = Math.pow(10, db / 20);
+            
+            // Wyślij do OBS
+            send({
+                type: 'obs:set_input_volume',
+                data: {
+                    inputName: micName,
+                    inputVolumeDb: db
+                }
+            });
+            
+            // Aktualizuj label
+            document.getElementById('mic' + micNum + 'Label').textContent = db.toFixed(1) + ' dB';
+        }
+
+        // Pobierz stan mikrofonu z OBS (widoczność + głośność)
+        function getMicState(micName, micNum) {
+            // Pobierz widoczność
+            send({
+                type: 'obs:get_scene_item_enabled',
+                data: {
+                    sceneName: 'MIKROFONY',
+                    sourceName: micName,
+                    micNum: micNum  // Przekaż numer dla identyfikacji w odpowiedzi
+                }
+            });
+            
+            // Pobierz głośność
+            send({
+                type: 'obs:get_input_volume',
+                data: {
+                    inputName: micName,
+                    micNum: micNum
+                }
+            });
+        }
+
+        // Pobierz stan wszystkich mikrofonów przy starcie
+        function initializeMicrophones() {
+            for (let i = 1; i <= 5; i++) {
+                getMicState('Mikrofon' + i, i);
+            }
+        }
+
+        // Stan video
+        let currentEpisodeNumber = 1;  // Będziemy to pobierać z bazy
+        let videoFiles = [];
+        let selectedVideoFile = null;
+        let currentPlayingVideo = null;
+
+        // Skanuj pliki video w folderze odcinka
+        function scanVideos() {
+            send({
+                type: 'episode:scan_videos',
+                data: { episodeNumber: currentEpisodeNumber }
+            });
+        }
+
+        // Wyświetl listę plików video
+        function displayVideoFiles(files) {
+            videoFiles = files;
+            const listDiv = document.getElementById('videoFilesList');
+            
+            if (!files || files.length === 0) {
+                listDiv.innerHTML = '<p style="color: #888;">No video files found. Add .mp4, .avi, .mov files to media/episodes/video/' + currentEpisodeNumber + '/</p>';
+                disablePlayButtons();
+                return;
+            }
+            
+            let html = '';
+            files.forEach(file => {
+                let cssClass = 'video-file ';
+                let statusText = '';
+                
+                if (!file.isInDB) {
+                    cssClass += 'not-in-db';
+                    statusText = '(Not added to episode)';
+                } else if (!file.isValid) {
+                    cssClass += 'invalid';
+                    statusText = '⚠️ FILE MODIFIED - DO NOT USE!';
+                } else {
+                    cssClass += 'in-db';
+                    statusText = `Order: ${file.orderInEpisode} | Duration: ${(file.duration / 1000).toFixed(1)}s`;
+                }
+                
+                const displayName = file.title || file.fileName;
+                
+                html += `
+                    <div class="${cssClass}" data-filename="${file.fileName}" ondblclick="handleVideoDoubleClick('${file.fileName}')">
+                        <div class="video-file-name">${displayName}</div>
+                        <div class="video-file-info">
+                            ${file.fileName} | ${(file.fileSize / 1024 / 1024).toFixed(2)} MB<br>
+                            ${statusText}
+                        </div>
+                    </div>
+                `;
+            });
+            
+            listDiv.innerHTML = html;
+            
+            // Sprawdź co jest załadowane w OBS
+            checkCurrentMediaSource();
+        }
+
+        // Obsługa podwójnego kliknięcia na plik
+        function handleVideoDoubleClick(fileName) {
+            const file = videoFiles.find(f => f.fileName === fileName);
+            if (!file) return;
+            
+            if (!file.isInDB) {
+                // Otwórz modal do dodania
+                openAddVideoModal(file);
+            } else if (!file.isValid) {
+                alert('⚠️ This file has been modified and cannot be played for security reasons!');
+            } else {
+                // Załaduj do źródła Video
+                loadVideoToSource(file);
+            }
+        }
+
+        // Otwórz modal dodawania video
+        function openAddVideoModal(file) {
+            selectedVideoFile = file;
+            
+            document.getElementById('modalFileName').textContent = file.fileName;
+            document.getElementById('modalDuration').textContent = 'Calculating...';
+            document.getElementById('modalTitle').value = file.fileName.replace(/\.[^/.]+$/, ''); // Bez rozszerzenia
+            document.getElementById('modalSubtitle').value = '';
+            document.getElementById('modalOrder').value = videoFiles.filter(f => f.isInDB).length + 1;
+            
+            // Załaduj listę Staff jako autorów
+            loadStaffForAuthors();
+            
+            document.getElementById('addVideoModal').style.display = 'block';
+        }
+
+        // Zamknij modal
+        function closeAddVideoModal() {
+            document.getElementById('addVideoModal').style.display = 'none';
+            selectedVideoFile = null;
+        }
+
+        // Załaduj Staff do selecta autorów
+        function loadStaffForAuthors() {
+            send({ type: 'staff:list', data: {} });
+        }
+
+        // Potwierdź dodanie video do odcinka
+        function confirmAddVideo() {
+            if (!selectedVideoFile) return;
+            
+            const authorSelect = document.getElementById('modalAuthors');
+            const selectedAuthors = Array.from(authorSelect.selectedOptions).map(opt => parseInt(opt.value));
+            
+            send({
+                type: 'episode:add_video',
+                data: {
+                    episodeNumber: currentEpisodeNumber,
+                    fileName: selectedVideoFile.fileName,
+                    title: document.getElementById('modalTitle').value,
+                    subtitle: document.getElementById('modalSubtitle').value,
+                    authors: selectedAuthors,
+                    orderInEpisode: parseInt(document.getElementById('modalOrder').value)
+                }
+            });
+            
+            closeAddVideoModal();
+        }
+
+        // Załaduj video do źródła OBS
+        function loadVideoToSource(file) {
+            console.log('Loading video to OBS:', file);  // DEBUG
+            
+            send({
+                type: 'obs:set_media_source',
+                data: {
+                    inputName: 'Video',
+                    localFile: file.filePath  // Backend już zwraca znormalizowaną ścieżkę
+                }
+            });
+            
+            currentPlayingVideo = file;
+            currentLoadedVideoFile = file.fileName;
+            highlightLoadedVideo(file.fileName);
+            enablePlayButtons();
+            addLog('✓ Loaded video: ' + (file.title || file.fileName), 'received');
+        }
+
+        // Odtwórz video z dźwiękiem (wycisz mikrofony)
+        function playVideoWithAudio() {
+            if (!currentPlayingVideo) {
+                alert('Load a video first by double-clicking it');
+                return;
+            }
+            
+            // TODO: Sekwencja z przejściami - zrobimy w następnym kroku
+            alert('Playing with audio - sequence to be implemented');
+        }
+
+        // Odtwórz video z mikrofonami (wycisz dźwięk filmu)
+        function playVideoWithMics() {
+            if (!currentPlayingVideo) {
+                alert('Load a video first by double-clicking it');
+                return;
+            }
+            
+            // TODO: Sekwencja z przejściami - zrobimy w następnym kroku
+            alert('Playing with mics - sequence to be implemented');
+        }
+
+        // Włącz przyciski odtwarzania
+        function enablePlayButtons() {
+            const btn1 = document.getElementById('playWithAudioBtn');
+            const btn2 = document.getElementById('playWithMicsBtn');
+            if (btn1) {
+                btn1.disabled = false;
+                btn1.classList.remove('disabled');
+            }
+            if (btn2) {
+                btn2.disabled = false;
+                btn2.classList.remove('disabled');
+            }
+        }
+
+        // Wyłącz przyciski odtwarzania
+        function disablePlayButtons() {
+            const btn1 = document.getElementById('playWithAudioBtn');
+            const btn2 = document.getElementById('playWithMicsBtn');
+            if (btn1) {
+                btn1.disabled = true;
+                btn1.classList.add('disabled');
+            }
+            if (btn2) {
+                btn2.disabled = true;
+                btn2.classList.add('disabled');
+            }
+        }
+
+        // Sprawdź co jest załadowane w Media Source
+        function checkCurrentMediaSource() {
+            send({
+                type: 'obs:get_media_source_file',
+                data: { inputName: 'Video' }
+            });
+        }
+
+        // Podświetl załadowany plik
+        function highlightLoadedVideo(fileName) {
+            // Usuń klasę "loaded" ze wszystkich
+            document.querySelectorAll('.video-file').forEach(el => {
+                el.classList.remove('loaded');
+            });
+            
+            // Dodaj klasę "loaded" do aktualnego
+            if (fileName) {
+                const fileElements = document.querySelectorAll('.video-file');
+                fileElements.forEach(el => {
+                    const nameDiv = el.querySelector('.video-file-name');
+                    if (nameDiv && (nameDiv.textContent.includes(fileName) || el.getAttribute('data-filename') === fileName)) {
+                        el.classList.add('loaded');
+                    }
+                });
+            }
+        }
+
+        // Wyczyść Media Source
+        function clearMediaSource() {
+            send({
+                type: 'obs:clear_media_source',
+                data: { inputName: 'Video' }
+            });
+            currentLoadedVideoFile = null;
+            currentPlayingVideo = null;
+            highlightLoadedVideo(null);
+            disablePlayButtons();
+        }
+
+        // Odtwórz video z dźwiękiem (wycisz mikrofony)
+        function playVideoWithAudio() {
+            if (!currentPlayingVideo || !currentPlayingVideo.videoId) {
+                alert('Load a video first by double-clicking it');
+                return;
+            }
+            
+            send({
+                type: 'sequence:play_video_audio',
+                data: { videoId: currentPlayingVideo.videoId }
+            });
+            
+            addLog('▶️ Playing video with audio...', 'sent');
+        }
+
+        // Odtwórz video z mikrofonami (wycisz dźwięk filmu)
+        function playVideoWithMics() {
+            if (!currentPlayingVideo || !currentPlayingVideo.videoId) {
+                alert('Load a video first by double-clicking it');
+                return;
+            }
+            
+            send({
+                type: 'sequence:play_video_mics',
+                data: { videoId: currentPlayingVideo.videoId }
+            });
+            
+            addLog('▶️ Playing video with mics...', 'sent');
+        }
+
+
+        // Załaduj listy przy starcie
+        setTimeout(() => {
+            loadStaffList();
+            loadGuestList();
+            loadStaffTypes();
+            loadGuestTypes();
+            getCurrentAssignments();
+            initializeMicrophones();
+        }, 1000);
+
+        // Połącz przy starcie
+        connect();
+    </script>
+</body>
+</html>
